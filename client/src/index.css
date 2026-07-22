@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-surface: #f4f7f5;
+  --color-panel: #ffffff;
+  --color-line: #d7e0db;
+  --color-accent: #0f766e;
+  --color-accent-soft: #ccfbf1;
+  --color-warn: #b45309;
+  --color-danger: #b91c1c;
+
+  --color-dark-ink: #e8eef0;
+  --color-dark-ink-muted: #94a3b8;
+  --color-dark-surface: #0b1220;
+  --color-dark-panel: #111827;
+  --color-dark-line: #1f2a3a;
+  --color-dark-accent: #2dd4bf;
+  --color-dark-accent-soft: #134e4a;
+}
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply m-0 min-h-screen bg-[var(--color-surface)] font-sans text-[var(--color-ink)];
+  }
+
+  .dark body,
+  body:where(.dark *) {
+    background: var(--color-dark-surface);
+    color: var(--color-dark-ink);
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+}
