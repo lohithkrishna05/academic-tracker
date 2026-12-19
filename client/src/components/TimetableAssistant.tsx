@@ -24,9 +24,16 @@ interface Props {
   semesterId?: string;
   semesterName?: string;
   onImported?: () => void;
+  /** Called after the assistant creates a semester, so the page can refresh its own list. */
+  onSemesterCreated?: () => void;
 }
 
-export default function TimetableAssistant({ semesterId, semesterName, onImported }: Props) {
+export default function TimetableAssistant({
+  semesterId,
+  semesterName,
+  onImported,
+  onSemesterCreated,
+}: Props) {
   const picker = useSelectedSemester();
   const fixed = Boolean(semesterId);
   const targetId = semesterId ?? picker.selectedId;
@@ -115,6 +122,7 @@ export default function TimetableAssistant({ semesterId, semesterName, onImporte
     try {
       await picker.create(name);
       setNewSemester('');
+      onSemesterCreated?.();
       toast.success(`Semester "${name}" created`);
     } catch (err) {
       toast.error(apiError(err, 'Could not create semester'));
@@ -284,6 +292,7 @@ export default function TimetableAssistant({ semesterId, semesterName, onImporte
                   />
                   <span className="text-xs text-slate-500">
                     {classesBySubject[s.key] ?? 0} class{(classesBySubject[s.key] ?? 0) === 1 ? '' : 'es'}/week
+                    {s.credits ? ` · ${s.credits} credits` : ''}
                     {s.faculty ? ` · ${s.faculty}` : ''}
                   </span>
                 </div>

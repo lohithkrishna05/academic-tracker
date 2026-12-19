@@ -10,6 +10,7 @@ export interface DetectedSubject {
   faculty?: string;
   room?: string;
   type?: 'theory' | 'lab' | 'tutorial';
+  credits?: number;
 }
 
 export interface DetectedSlot {
@@ -31,12 +32,13 @@ const PROMPT = `You read a college class timetable and return it as JSON.
 
 Return exactly this shape:
 {
-  "subjects": [{"code": "", "name": "", "faculty": "", "room": "", "type": "theory|lab|tutorial"}],
+  "subjects": [{"code": "", "name": "", "faculty": "", "room": "", "type": "theory|lab|tutorial", "credits": 0}],
   "slots": [{"day": "", "start": "", "end": "", "subject_code": "", "subject_name": "", "faculty": "", "room": ""}],
   "notes": ""
 }
 
 Rules:
+- "credits" is the number in a credits column if the timetable has one; otherwise 0.
 - One entry in "subjects" per distinct course. Use the course code printed on the timetable; if there is none, leave code empty.
 - If the timetable has a legend mapping abbreviations to full names, use the full name and keep the abbreviation as the code.
 - One entry in "slots" per class meeting. "day" is the English weekday name. "start" and "end" are 24-hour HH:MM.
@@ -108,6 +110,7 @@ export function normalizeAnalysis(raw: unknown): TimetableAnalysis {
     faculty?: string;
     room?: string;
     type?: string;
+    credits?: unknown;
   }) => {
     const code = clean(input.code, 40).toUpperCase();
     const name = clean(input.name, 120) || code;
@@ -116,6 +119,8 @@ export function normalizeAnalysis(raw: unknown): TimetableAnalysis {
     if (found) {
       if (!found.faculty && input.faculty) found.faculty = clean(input.faculty, 120);
       if (!found.room && input.room) found.room = clean(input.room, 80);
+      const credits = Number(input.credits);
+      if (!found.credits && Number.isFinite(credits) && credits > 0 && credits <= 20) found.credits = credits;
       if (!found.code && code) {
         found.code = code;
         byCode.set(code, found);
@@ -125,7 +130,9 @@ export function normalizeAnalysis(raw: unknown): TimetableAnalysis {
     const type = ['theory', 'lab', 'tutorial'].includes(String(input.type))
       ? (input.type as DetectedSubject['type'])
       : undefined;
+    const credits = Number(input.credits);
     const subject: DetectedSubject = {
+      credits: Number.isFinite(credits) && credits > 0 && credits <= 20 ? credits : undefined,
       key: `s${subjects.length + 1}`,
       code,
       name,

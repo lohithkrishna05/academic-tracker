@@ -27,6 +27,7 @@ interface ImportSubject {
   name: string;
   faculty?: string;
   room?: string;
+  credits?: number;
   include?: boolean;
 }
 
@@ -81,6 +82,9 @@ export const importTimetable = asyncHandler(async (req: AuthRequest, res: Respon
       code: str(s.code, 40).toUpperCase(),
       faculty: str(s.faculty, 120),
       room: str(s.room, 80),
+      credits: Number.isFinite(Number(s.credits)) && Number(s.credits) > 0 && Number(s.credits) <= 20
+        ? Number(s.credits)
+        : undefined,
     }))
     .filter((s) => s.key && s.name);
   if (!subjects.length) throw new AppError('Select at least one subject to add', 400);
@@ -110,6 +114,7 @@ export const importTimetable = asyncHandler(async (req: AuthRequest, res: Respon
       code,
       faculty: s.faculty || undefined,
       classroom: s.room || undefined,
+      ...(s.credits !== undefined ? { credits: s.credits } : {}),
       colorTag: COLORS[(existing.length + created.length) % COLORS.length],
     });
     byCode.set(code, course);

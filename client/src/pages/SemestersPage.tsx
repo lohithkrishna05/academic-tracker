@@ -148,7 +148,11 @@ export default function SemestersPage() {
         </div>
       </div>
 
-      <TimetableAssistant key={assistantKey} onImported={() => void load()} />
+      <TimetableAssistant
+        key={assistantKey}
+        onImported={() => void load()}
+        onSemesterCreated={() => void load()}
+      />
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>

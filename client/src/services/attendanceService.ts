@@ -190,6 +190,7 @@ export interface DetectedSubject {
   faculty?: string;
   room?: string;
   type?: 'theory' | 'lab' | 'tutorial';
+  credits?: number;
 }
 
 export interface DetectedSlot {
