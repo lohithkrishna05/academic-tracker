@@ -48,7 +48,23 @@ GEMINI_API_KEY=<key from https://aistudio.google.com/apikey>
    **GEMINI_API_KEY** powers the timetable assistant (Semesters page and each semester's
    Timetable page). Without it the rest of the app works and the assistant shows a setup note.
 
-   **SMTP is required in production.** Users must enter an emailed 6-digit code before they can
+   **Email (recommended: Gmail API).** Sending through Brevo from a Gmail address is rejected by
+   Gmail (DMARC), and Render's free plan blocks SMTP ports. The Gmail API sends over HTTPS instead:
+
+```
+EMAIL_FROM=Academic Tracker <your-gmail@gmail.com>
+GMAIL_CLIENT_ID=<Desktop app OAuth client ID>
+GMAIL_CLIENT_SECRET=<its secret>
+GMAIL_REFRESH_TOKEN=<from "npm run gmail-auth">
+```
+
+   When these three GMAIL_* values are set they are used instead of the SMTP_* settings.
+   Setup: in Google Cloud create a project, enable the Gmail API, set up the OAuth consent screen
+   (External, add the scope gmail.send) and **publish it** (in "Testing" status refresh tokens expire
+   after 7 days), then create an OAuth client of type *Desktop app*. Put its ID and secret in
+   server/.env and run `npm run gmail-auth` once. Test with `npm run test-email -- you@example.com`.
+
+   **Email is required in production.** Users must enter an emailed 6-digit code before they can
    log in, including existing accounts that never verified their email.
 
    - Render **free** web services block outbound ports 25, 465 and 587, so Gmail SMTP does not

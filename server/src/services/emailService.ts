@@ -1,8 +1,16 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
+import { isGmailApiConfigured, sendWithGmailApi } from './gmailService';
 
 function isSmtpConfigured() {
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
+}
+
+/** Which way email goes out: the Gmail API if configured, else SMTP, else the dev console. */
+export function emailProvider(): 'gmail-api' | 'smtp' | 'none' {
+  if (isGmailApiConfigured()) return 'gmail-api';
+  if (isSmtpConfigured()) return 'smtp';
+  return 'none';
 }
 
 function createTransport() {
@@ -31,6 +39,11 @@ export async function sendEmail(options: {
   html: string;
   text?: string;
 }): Promise<void> {
+  if (isGmailApiConfigured()) {
+    await sendWithGmailApi(options);
+    return;
+  }
+
   const transport = createTransport();
 
   if (!transport) {
@@ -43,7 +56,7 @@ export async function sendEmail(options: {
   }
 
   await transport.sendMail({
-    from: env.smtp.from,
+    from: env.emailFrom,
     to: options.to,
     subject: options.subject,
     html: options.html,
@@ -53,8 +66,10 @@ export async function sendEmail(options: {
 
 export async function sendVerificationOtpEmail(email: string, otp: string, expiresMinutes: number) {
   // The dev fallback prints the message, which must never put a live code in production logs.
-  if (!env.isDev && !isSmtpConfigured()) {
-    throw new Error('SMTP is not configured: set SMTP_HOST, SMTP_USER and SMTP_PASS');
+  if (!env.isDev && emailProvider() === 'none') {
+    throw new Error(
+      'Email is not configured: set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN (or the SMTP_* settings)'
+    );
   }
 
   await sendEmail({

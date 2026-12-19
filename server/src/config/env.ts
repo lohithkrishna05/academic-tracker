@@ -28,6 +28,17 @@ export const env = {
     pass: process.env.SMTP_PASS ?? '',
     from: process.env.SMTP_FROM ?? 'Academic Tracker <noreply@academictracker.app>',
   },
+  // Gmail API sending (preferred when all three are set); see "npm run gmail-auth"
+  gmail: {
+    clientId: process.env.GMAIL_CLIENT_ID ?? '',
+    clientSecret: process.env.GMAIL_CLIENT_SECRET ?? '',
+    refreshToken: process.env.GMAIL_REFRESH_TOKEN ?? '',
+  },
+  /** The From header for every email. EMAIL_FROM wins; SMTP_FROM is kept for older setups. */
+  emailFrom:
+    process.env.EMAIL_FROM ??
+    process.env.SMTP_FROM ??
+    'Academic Tracker <noreply@academictracker.app>',
   gemini: {
     apiKey: process.env.GEMINI_API_KEY ?? '',
     // The "latest" alias follows Google's current Flash model, so it keeps working

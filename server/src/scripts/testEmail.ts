@@ -31,11 +31,42 @@ function explain(error: { code?: string; responseCode?: number; response?: strin
   return 'See the message from Brevo above.';
 }
 
+async function testGmailApi() {
+  const { sendWithGmailApi } = await import('../services/gmailService');
+  console.log('Sending with: Gmail API');
+  console.log(`From: ${env.emailFrom}\n`);
+  if (!to) {
+    console.log('Give an address to send a test email: npm run test-email -- your@email.com');
+    return;
+  }
+  try {
+    const { id } = await sendWithGmailApi({
+      to,
+      subject: 'Academic Tracker test email',
+      text: 'If you can read this, email sending works. Your verification code would arrive like this.',
+      html: '<p>If you can read this, email sending works. Your verification code would arrive like this.</p>',
+    });
+    console.log(`OK: Gmail sent the email (message id ${id}).`);
+    console.log("Check the inbox and spam folder. It also appears in the sending account's Sent folder.");
+  } catch (e) {
+    const error = e as { message: string; detail?: string };
+    console.log(`FAILED: ${error.message}`);
+    if (error.detail) console.log(`Details from Google: ${error.detail}`);
+    process.exit(1);
+  }
+}
+
 (async () => {
+  const { emailProvider } = await import('../services/emailService');
+  if (emailProvider() === 'gmail-api') {
+    await testGmailApi();
+    return;
+  }
+  console.log('Sending with: SMTP');
   console.log(`Host: ${env.smtp.host || '(missing)'}  Port: ${env.smtp.port}`);
   console.log(`User: ${env.smtp.user ? env.smtp.user.replace(/^(.{4}).*(@.*)$/, '$1…$2') : '(missing)'}`);
   console.log(`Key:  ${env.smtp.pass ? `${env.smtp.pass.slice(0, 9)}… (${env.smtp.pass.length} chars)` : '(missing)'}`);
-  console.log(`From: ${env.smtp.from}\n`);
+  console.log(`From: ${env.emailFrom}\n`);
 
   if (!env.smtp.host || !env.smtp.user || !env.smtp.pass) {
     console.log('FAIL: SMTP_HOST, SMTP_USER and SMTP_PASS must all be set in server/.env');
@@ -68,7 +99,7 @@ function explain(error: { code?: string; responseCode?: number; response?: strin
 
   try {
     const info = await transport.sendMail({
-      from: env.smtp.from,
+      from: env.emailFrom,
       to,
       subject: 'Academic Tracker test email',
       text: 'If you can read this, email sending works. Your verification code would arrive like this.',
