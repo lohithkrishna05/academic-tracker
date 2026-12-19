@@ -14,7 +14,13 @@ export type PipelineStatus =
   | 'joined'
   | 'rejected';
 export type TopicStatus = 'not_started' | 'in_progress' | 'completed';
-export type NotificationType = 'assignment' | 'exam' | 'attendance' | 'placement' | 'system';
+export type NotificationType =
+  | 'assignment'
+  | 'exam'
+  | 'attendance'
+  | 'placement'
+  | 'friend'
+  | 'system';
 
 export interface Semester {
   _id: string;
@@ -305,6 +311,8 @@ export interface Timetable {
   version: number;
   effectiveFrom: string;
   effectiveTo?: string | null;
+  isActive?: boolean;
+  name?: string;
   source?: 'pdf' | 'image' | 'excel' | 'manual';
   sourceType?: 'pdf' | 'image' | 'excel' | 'manual';
   fileUrl?: string;

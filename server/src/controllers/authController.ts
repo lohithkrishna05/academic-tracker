@@ -28,6 +28,9 @@ function publicUser(user: {
   name: string;
   email: string;
   avatar?: string;
+  year?: number;
+  branch?: string;
+  rollNumber?: string;
   isEmailVerified: boolean;
   createdAt: Date;
 }) {
@@ -36,6 +39,9 @@ function publicUser(user: {
     name: user.name,
     email: user.email,
     avatar: user.avatar,
+    year: user.year,
+    branch: user.branch,
+    rollNumber: user.rollNumber,
     isEmailVerified: user.isEmailVerified,
     createdAt: user.createdAt,
   };
@@ -104,10 +110,13 @@ async function issueOtp(
 }
 
 export const register = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { name, email, password } = req.body as {
+  const { name, email, password, year, branch, rollNumber } = req.body as {
     name: string;
     email: string;
     password: string;
+    year: number;
+    branch: string;
+    rollNumber: string;
   };
 
   const existing = await User.findOne({ email: email.toLowerCase() });
@@ -115,7 +124,7 @@ export const register = asyncHandler(async (req: AuthRequest, res: Response) => 
     throw new AppError('Email already registered', 409);
   }
 
-  const user = await User.create({ name, email, password });
+  const user = await User.create({ name, email, password, year, branch, rollNumber });
 
   await UserSettings.create({ user: user._id });
   // The account exists either way: a delivery failure is recoverable through resend
@@ -230,12 +239,21 @@ export const me = asyncHandler(async (req: AuthRequest, res: Response) => {
 });
 
 export const updateProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { name, avatar } = req.body as { name?: string; avatar?: string };
+  const { name, avatar, year, branch, rollNumber } = req.body as {
+    name?: string;
+    avatar?: string;
+    year?: number;
+    branch?: string;
+    rollNumber?: string;
+  };
   const user = await User.findById(req.user!._id);
   if (!user) throw new AppError('User not found', 404);
 
   if (name !== undefined) user.name = name;
   if (avatar !== undefined) user.avatar = avatar;
+  if (year !== undefined) user.year = year;
+  if (branch !== undefined) user.branch = branch;
+  if (rollNumber !== undefined) user.rollNumber = rollNumber;
   await user.save();
 
   res.json({

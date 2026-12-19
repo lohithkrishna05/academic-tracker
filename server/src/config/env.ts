@@ -28,5 +28,11 @@ export const env = {
     pass: process.env.SMTP_PASS ?? '',
     from: process.env.SMTP_FROM ?? 'Academic Tracker <noreply@academictracker.app>',
   },
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY ?? '',
+    // The "latest" alias follows Google's current Flash model, so it keeps working
+    // when older model versions are retired. Pin a version here if you prefer.
+    model: process.env.GEMINI_MODEL ?? 'gemini-flash-latest',
+  },
   isDev: (process.env.NODE_ENV ?? 'development') !== 'production',
 };

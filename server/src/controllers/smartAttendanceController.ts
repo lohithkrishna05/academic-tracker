@@ -45,30 +45,39 @@ export const getTodayClasses = asyncHandler(async (req: AuthRequest, res: Respon
     const entries = timetable.entries.filter((e) => e.dayOfWeek === dayOfWeek);
     for (const entry of entries) {
       const holidayInfo = await isHolidayForCourse(userId, String(entry.course), date);
-      let record = await AttendanceRecord.findOne({
+      const key = {
         user: userId,
         course: entry.course,
         date,
         startTime: entry.startTime,
         endTime: entry.endTime,
-      });
-
-      if (!record) {
-        record = await AttendanceRecord.create({
-          user: userId,
-          course: entry.course,
+      };
+      const insert = {
+        $setOnInsert: {
+          ...key,
           semester: semester._id,
           timetable: timetable._id,
           timetableEntryId: entry._id,
-          date,
-          startTime: entry.startTime,
-          endTime: entry.endTime,
           status: holidayInfo.holiday ? 'holiday' : 'pending',
           conducted: false,
           isExtra: false,
           note: holidayInfo.name,
+        },
+      };
+      // Upsert instead of find-then-create: parallel loads of this page (a reload, or
+      // React's double effect in development) would otherwise hit the unique index.
+      let record;
+      try {
+        record = await AttendanceRecord.findOneAndUpdate(key, insert, {
+          upsert: true,
+          returnDocument: 'after',
+          setDefaultsOnInsert: true,
         });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000) throw error;
+        record = await AttendanceRecord.findOne(key);
       }
+      if (!record) continue;
 
       const course = await Course.findById(entry.course);
       classes.push({
@@ -167,17 +176,20 @@ export const getCourseSmartAttendance = asyncHandler(async (req: AuthRequest, re
   });
 
   // Keep legacy document for target edits
-  let legacy = await Attendance.findOne({ user: req.user!._id, course: courseId });
-  if (!legacy) {
-    legacy = await Attendance.create({
-      user: req.user!._id,
-      course: courseId,
-      targetPercent: 75,
-      classesAttended: summary.present,
-      totalClasses: summary.conducted,
-      history: [],
-    });
-  }
+  const legacy = await Attendance.findOneAndUpdate(
+    { user: req.user!._id, course: courseId },
+    {
+      $setOnInsert: {
+        user: req.user!._id,
+        course: courseId,
+        targetPercent: 75,
+        classesAttended: summary.present,
+        totalClasses: summary.conducted,
+        history: [],
+      },
+    },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+  );
 
   res.json({
     success: true,
@@ -287,26 +299,58 @@ export const getTimetable = asyncHandler(async (req: AuthRequest, res: Response)
   res.json({ success: true, data: { timetable } });
 });
 
+/**
+ * Creates the next timetable version for a semester and closes the previous active one the
+ * day before the new version takes effect. Shared by manual creation and the AI import.
+ */
+export async function createTimetableVersion(
+  userId: Types.ObjectId | string,
+  semesterId: string,
+  options: {
+    effectiveFrom?: string | Date;
+    name?: string;
+    sourceType: 'manual' | 'pdf' | 'image' | 'excel';
+    sourceFile?: Record<string, unknown>;
+    entries: unknown[];
+    notes?: string;
+  }
+) {
+  const effectiveFrom = startOfDay(options.effectiveFrom || new Date());
+  const latest = await Timetable.findOne({ user: userId, semester: semesterId }).sort({
+    version: -1,
+  });
+  const version = (latest?.version || 0) + 1;
+
+  const timetable = new Timetable({
+    user: userId,
+    semester: semesterId,
+    name: options.name || `Timetable v${version}`,
+    version,
+    effectiveFrom,
+    effectiveTo: null,
+    isActive: true,
+    sourceType: options.sourceType,
+    sourceFile: options.sourceFile,
+    entries: options.entries,
+    notes: options.notes,
+  });
+  // Validate before touching the current version, so bad entries can't leave the
+  // semester with no active timetable
+  await timetable.validate();
+
+  if (latest && latest.isActive) {
+    latest.effectiveTo = dayjs(effectiveFrom).subtract(1, 'day').toDate();
+    latest.isActive = false;
+    await latest.save();
+  }
+
+  return timetable.save();
+}
+
 export const createTimetable = asyncHandler(async (req: AuthRequest, res: Response) => {
   const semesterId = req.body.semester || req.body.semesterId;
   const semester = await Semester.findOne({ _id: semesterId, user: req.user!._id });
   if (!semester) throw new AppError('Semester not found', 404);
-
-  const effectiveFrom = startOfDay(req.body.effectiveFrom || new Date());
-  const latest = await Timetable.findOne({
-    user: req.user!._id,
-    semester: semesterId,
-  }).sort({ version: -1 });
-
-  const version = (latest?.version || 0) + 1;
-
-  // Close previous active version the day before new effective date
-  if (latest && latest.isActive) {
-    const dayBefore = dayjs(effectiveFrom).subtract(1, 'day').toDate();
-    latest.effectiveTo = dayBefore;
-    latest.isActive = false;
-    await latest.save();
-  }
 
   const file = req.file;
   let sourceType: 'manual' | 'pdf' | 'image' | 'excel' = req.body.sourceType || 'manual';
@@ -317,16 +361,17 @@ export const createTimetable = asyncHandler(async (req: AuthRequest, res: Respon
     else if (file.mimetype.startsWith('image/')) sourceType = 'image';
   }
 
-  const entries = typeof req.body.entries === 'string' ? JSON.parse(req.body.entries) : req.body.entries || [];
+  let entries: unknown[] = [];
+  try {
+    entries =
+      typeof req.body.entries === 'string' ? JSON.parse(req.body.entries) : req.body.entries || [];
+  } catch {
+    throw new AppError('Timetable entries are not valid JSON', 400);
+  }
 
-  const timetable = await Timetable.create({
-    user: req.user!._id,
-    semester: semesterId,
-    name: req.body.name || `Timetable v${version}`,
-    version,
-    effectiveFrom,
-    effectiveTo: null,
-    isActive: true,
+  const timetable = await createTimetableVersion(req.user!._id, String(semesterId), {
+    effectiveFrom: req.body.effectiveFrom,
+    name: req.body.name,
     sourceType,
     sourceFile: file
       ? {

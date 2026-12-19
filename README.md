@@ -53,11 +53,16 @@ Login: `demo@academictracker.app` / `password123`
 ## Features (MVP)
 
 - Auth (JWT + refresh, email OTP verification, reset password, profile). Without SMTP in development, the OTP is printed in the server console
-- Semesters & courses
+- Signup collects year, branch and roll number (editable in Profile)
+- Semesters & courses, plus a **timetable assistant**: upload a timetable image/PDF/CSV, review the
+  subjects it finds, and they are added to the semester and its attendance timetable
+  (needs `GEMINI_API_KEY` in `server/.env`)
+- Friends: search classmates by name, roll number or exact email; send, accept, decline and remove
+  connections. Friends see name, year, branch and roll number only
+- Branch Prep: prep subjects suggested for your branch, fully editable
 - Assignments & exams
 - **Smart Attendance** (timetable versions, today prompts, insights, calendar)
 - Placement pipeline
-- Core subject tracker
 - Dashboard + calendar + analytics + global search
 - In-app + email notifications (cron)
 - Dark / light theme + mobile nav

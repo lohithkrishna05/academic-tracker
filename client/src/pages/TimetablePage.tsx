@@ -16,6 +16,7 @@ import {
   updateTimetableEntries,
 } from '../services/attendanceService';
 import { apiError, btnGhost, btnPrimary, inputClass, panelClass } from '../utils/ui';
+import TimetableAssistant from '../components/TimetableAssistant';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -164,6 +165,10 @@ export default function TimetablePage() {
           Back to semester
         </Link>
       </div>
+
+      {semesterId ? (
+        <TimetableAssistant semesterId={semesterId} onImported={() => void load()} />
+      ) : null}
 
       <section className={panelClass}>
         <h2 className="font-semibold">Versions</h2>

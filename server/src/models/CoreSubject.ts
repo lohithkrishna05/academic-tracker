@@ -60,37 +60,17 @@ coreSubjectSchema.set('toObject', { virtuals: true });
 
 export const CoreSubject = mongoose.model<ICoreSubject>('CoreSubject', coreSubjectSchema);
 
-export const DEFAULT_CORE_SUBJECTS: { name: string; topics: string[] }[] = [
-  {
-    name: 'DBMS',
-    topics: ['ER Model', 'SQL', 'Transactions', 'Indexing', 'Normalization'],
-  },
-  {
-    name: 'Operating Systems',
-    topics: ['Processes', 'Scheduling', 'Memory Management', 'Deadlocks', 'File Systems'],
-  },
-  {
-    name: 'Computer Networks',
-    topics: ['OSI Model', 'TCP/IP', 'Routing', 'HTTP/DNS', 'Security Basics'],
-  },
-  {
-    name: 'OOP',
-    topics: ['Classes & Objects', 'Inheritance', 'Polymorphism', 'Encapsulation', 'Design Patterns'],
-  },
-  {
-    name: 'SQL',
-    topics: ['Joins', 'Subqueries', 'Indexes', 'Window Functions', 'Query Optimization'],
-  },
-  {
-    name: 'Computer Organization',
-    topics: ['Number Systems', 'CPU Pipeline', 'Cache', 'Memory Hierarchy', 'I/O'],
-  },
-  {
-    name: 'Aptitude',
-    topics: ['Quantitative', 'Logical Reasoning', 'Verbal', 'Puzzles'],
-  },
-  {
-    name: 'System Design',
-    topics: ['Scalability', 'Caching', 'Databases', 'Load Balancing', 'CAP Theorem'],
-  },
+/**
+ * Names of the generic subjects every account used to get. Accounts that still hold these
+ * untouched are moved to their branch's suggestions; any with progress are kept.
+ */
+export const LEGACY_GENERIC_SUBJECTS = [
+  'DBMS',
+  'Operating Systems',
+  'Computer Networks',
+  'OOP',
+  'SQL',
+  'Computer Organization',
+  'Aptitude',
+  'System Design',
 ];

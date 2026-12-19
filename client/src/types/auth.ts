@@ -3,6 +3,9 @@ export interface User {
   name: string;
   email: string;
   avatar?: string;
+  year?: number;
+  branch?: string;
+  rollNumber?: string;
   isEmailVerified: boolean;
   createdAt: string;
 }

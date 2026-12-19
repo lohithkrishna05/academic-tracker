@@ -5,6 +5,9 @@ export async function register(payload: {
   name: string;
   email: string;
   password: string;
+  year: number;
+  branch: string;
+  rollNumber: string;
 }) {
   const { data } = await api.post<
     ApiResponse<{ user: User; emailSent: boolean; retryAfter: number }>
@@ -34,7 +37,13 @@ export async function getMe() {
   return data;
 }
 
-export async function updateProfile(payload: { name?: string; avatar?: string }) {
+export async function updateProfile(payload: {
+  name?: string;
+  avatar?: string;
+  year?: number;
+  branch?: string;
+  rollNumber?: string;
+}) {
   const { data } = await api.patch<ApiResponse<{ user: User }>>('/auth/profile', payload);
   return data;
 }

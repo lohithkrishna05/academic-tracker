@@ -16,6 +16,7 @@ import {
   updateSemester,
 } from '../services/semesterService';
 import { apiError, btnGhost, btnPrimary, inputClass, panelClass } from '../utils/ui';
+import TimetableAssistant from '../components/TimetableAssistant';
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -32,6 +33,7 @@ export default function SemestersPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Semester | null>(null);
+  const [assistantKey, setAssistantKey] = useState(0);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -87,6 +89,7 @@ export default function SemestersPage() {
         toast.success('Semester created');
       }
       setModalOpen(false);
+      setAssistantKey((k) => k + 1);
       await load();
     } catch (err) {
       toast.error(apiError(err, 'Save failed'));
@@ -102,6 +105,7 @@ export default function SemestersPage() {
         await archiveSemester(s._id);
         toast.success('Semester archived');
       }
+      setAssistantKey((k) => k + 1);
       await load();
     } catch (err) {
       toast.error(apiError(err, 'Archive failed'));
@@ -113,6 +117,7 @@ export default function SemestersPage() {
     try {
       await deleteSemester(s._id);
       toast.success('Semester deleted');
+      setAssistantKey((k) => k + 1);
       await load();
     } catch (err) {
       toast.error(apiError(err, 'Delete failed'));
@@ -142,6 +147,8 @@ export default function SemestersPage() {
           </button>
         </div>
       </div>
+
+      <TimetableAssistant key={assistantKey} onImported={() => void load()} />
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading…</p>

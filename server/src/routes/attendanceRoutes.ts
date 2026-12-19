@@ -2,7 +2,13 @@ import { Router } from 'express';
 import { body } from 'express-validator';
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { upload } from '../middleware/upload';
+import { timetableUpload, upload } from '../middleware/upload';
+import rateLimit from 'express-rate-limit';
+import {
+  analyzeTimetable,
+  importTimetable,
+  timetableAiStatus,
+} from '../controllers/timetableAiController';
 import {
   addExtraClass,
   createHoliday,
@@ -41,6 +47,19 @@ router.patch(
 );
 router.get('/course/:courseId/history', getAttendanceHistory);
 router.get('/course/:courseId/trends', getAttendanceTrends);
+
+// Timetable assistant (registered before /timetables/:id so the paths don't collide)
+const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String((req as { user?: { _id: unknown } }).user?._id ?? 'anon'),
+  message: { success: false, message: 'Too many timetable analyses. Try again later.' },
+});
+router.get('/timetables/ai/status', timetableAiStatus);
+router.post('/timetables/ai/analyze', aiLimiter, timetableUpload.single('file'), analyzeTimetable);
+router.post('/timetables/ai/import', importTimetable);
 
 // Timetables
 router.get('/timetables', listTimetables);

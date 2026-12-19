@@ -8,11 +8,12 @@ import {
 } from '../models/UserSettings';
 
 async function getOrCreateSettings(userId: string) {
-  let settings = await UserSettings.findOne({ user: userId });
-  if (!settings) {
-    settings = await UserSettings.create({ user: userId });
-  }
-  return settings;
+  // Atomic upsert: two parallel first loads (e.g. a page reload) must not both insert
+  return UserSettings.findOneAndUpdate(
+    { user: userId },
+    { $setOnInsert: { user: userId } },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+  ).orFail();
 }
 
 export const getDashboardWidgets = asyncHandler(async (req: AuthRequest, res: Response) => {

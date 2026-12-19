@@ -40,7 +40,13 @@ SMTP_PORT=587
 SMTP_USER=<smtp username>
 SMTP_PASS=<smtp password or app password>
 SMTP_FROM=Academic Tracker <your-verified-sender@example.com>
+GEMINI_API_KEY=<key from https://aistudio.google.com/apikey>
+# Optional; defaults to Google's current Flash model
+# GEMINI_MODEL=gemini-flash-latest
 ```
+
+   **GEMINI_API_KEY** powers the timetable assistant (Semesters page and each semester's
+   Timetable page). Without it the rest of the app works and the assistant shows a setup note.
 
    **SMTP is required in production.** Users must enter an emailed 6-digit code before they can
    log in, including existing accounts that never verified their email.

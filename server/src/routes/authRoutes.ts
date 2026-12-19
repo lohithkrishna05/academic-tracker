@@ -16,6 +16,7 @@ import {
 } from '../controllers/authController';
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import { BRANCHES, MAX_YEAR, MIN_YEAR } from '../constants/academics';
 
 const router = Router();
 
@@ -37,6 +38,34 @@ const otpEmailRule = body('email')
   .withMessage('Valid email is required')
   .normalizeEmail();
 
+const yearRule = (optional: boolean) => {
+  const chain = body('year');
+  return (optional ? chain.optional() : chain)
+    .isInt({ min: MIN_YEAR, max: MAX_YEAR })
+    .withMessage(`Year must be between ${MIN_YEAR} and ${MAX_YEAR}`)
+    .toInt();
+};
+const branchRule = (optional: boolean) => {
+  const chain = body('branch');
+  return (optional ? chain.optional() : chain)
+    .isIn(BRANCHES as unknown as string[])
+    .withMessage('Select a valid branch');
+};
+const rollRule = (optional: boolean) => {
+  const chain = body('rollNumber');
+  return (optional ? chain.optional() : chain)
+    .isString()
+    .withMessage('Roll number is required')
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage('Roll number is required')
+    .bail()
+    .isLength({ max: 30 })
+    .matches(/^[A-Za-z0-9/-]+$/)
+    .withMessage('Roll number can only contain letters, numbers, / and -');
+};
+
 const passwordRule = body('password')
   .isLength({ min: 8 })
   .withMessage('Password must be at least 8 characters');
@@ -47,6 +76,9 @@ router.post(
     body('name').trim().notEmpty().withMessage('Name is required').isLength({ max: 80 }),
     body('email').isEmail().withMessage('Valid email is required').normalizeEmail(),
     passwordRule,
+    yearRule(false),
+    branchRule(false),
+    rollRule(false),
   ],
   validate,
   register
@@ -73,6 +105,9 @@ router.patch(
   [
     body('name').optional().trim().notEmpty().isLength({ max: 80 }),
     body('avatar').optional().isString(),
+    yearRule(true),
+    branchRule(true),
+    rollRule(true),
   ],
   validate,
   updateProfile

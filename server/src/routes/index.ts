@@ -10,6 +10,7 @@ import coreSubjectRoutes from './coreSubjectRoutes';
 import notificationRoutes from './notificationRoutes';
 import metaRoutes from './metaRoutes';
 import settingsRoutes from './settingsRoutes';
+import friendRoutes from './friendRoutes';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.use('/applications', applicationRoutes);
 router.use('/core-subjects', coreSubjectRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/settings', settingsRoutes);
+router.use('/friends', friendRoutes);
 router.use('/', metaRoutes);
 
 export default router;

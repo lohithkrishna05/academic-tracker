@@ -7,6 +7,7 @@ import {
   HiOutlineCheckBadge,
   HiOutlineClipboardDocumentList,
   HiOutlineHome,
+  HiOutlineUserGroup,
 } from 'react-icons/hi2';
 
 const items = [
@@ -16,6 +17,7 @@ const items = [
   { to: '/calendar', label: 'Calendar', icon: HiOutlineCalendarDays },
   { to: '/placement', label: 'Place', icon: HiOutlineBriefcase },
   { to: '/core-subjects', label: 'Prep', icon: HiOutlineAcademicCap },
+  { to: '/friends', label: 'Friends', icon: HiOutlineUserGroup },
   { to: '/analytics', label: 'Stats', icon: HiOutlineChartBar },
 ];
 

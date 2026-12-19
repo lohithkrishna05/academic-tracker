@@ -9,6 +9,7 @@ import {
   HiOutlineClipboardDocumentList,
   HiOutlineCog6Tooth,
   HiOutlineHome,
+  HiOutlineUserGroup,
 } from 'react-icons/hi2';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from '../components/ThemeToggle';
@@ -22,7 +23,8 @@ const nav = [
   { to: '/attendance', label: 'Attendance', icon: HiOutlineCheckBadge },
   { to: '/calendar', label: 'Calendar', icon: HiOutlineCalendarDays },
   { to: '/placement', label: 'Placement', icon: HiOutlineBriefcase },
-  { to: '/core-subjects', label: 'Core Prep', icon: HiOutlineAcademicCap },
+  { to: '/core-subjects', label: 'Branch Prep', icon: HiOutlineAcademicCap },
+  { to: '/friends', label: 'Friends', icon: HiOutlineUserGroup },
   { to: '/analytics', label: 'Analytics', icon: HiOutlineChartBar },
   { to: '/profile', label: 'Profile', icon: HiOutlineCog6Tooth },
 ];

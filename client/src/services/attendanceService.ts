@@ -180,3 +180,55 @@ export async function deleteHoliday(id: string) {
   const { data } = await api.delete<ApiResponse<null>>(`/attendance/holidays/${id}`);
   return data;
 }
+
+// ---- Timetable assistant ----
+
+export interface DetectedSubject {
+  key: string;
+  code: string;
+  name: string;
+  faculty?: string;
+  room?: string;
+  type?: 'theory' | 'lab' | 'tutorial';
+}
+
+export interface DetectedSlot {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  subjectKey: string;
+  faculty?: string;
+  room?: string;
+}
+
+export async function getTimetableAiStatus() {
+  const { data } = await api.get<ApiResponse<{ configured: boolean }>>(
+    '/attendance/timetables/ai/status'
+  );
+  return data;
+}
+
+export async function analyzeTimetable(file: File) {
+  const fd = new FormData();
+  fd.append('file', file);
+  const { data } = await api.post<
+    ApiResponse<{ subjects: DetectedSubject[]; slots: DetectedSlot[]; warnings: string[] }>
+  >('/attendance/timetables/ai/analyze', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
+  });
+  return data;
+}
+
+export async function importTimetable(payload: {
+  semesterId: string;
+  effectiveFrom?: string;
+  sourceType?: 'pdf' | 'image';
+  subjects: (DetectedSubject & { include: boolean })[];
+  slots: DetectedSlot[];
+}) {
+  const { data } = await api.post<
+    ApiResponse<{ timetable: Timetable | null; created: string[]; reused: string[]; classCount: number }>
+  >('/attendance/timetables/ai/import', payload);
+  return data;
+}

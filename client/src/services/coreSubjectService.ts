@@ -4,8 +4,19 @@ import type { CoreSubject, Topic, TopicStatus } from '../types/models';
 
 export async function listSubjects() {
   const { data } = await api.get<
-    ApiResponse<{ subjects: CoreSubject[]; overallPlacementPrep: number }>
+    ApiResponse<{
+      subjects: CoreSubject[];
+      overallPlacementPrep: number;
+      branch: string | null;
+      missingSuggestions: string[];
+    }>
   >('/core-subjects');
+  return data;
+}
+
+/** Adds the suggested subjects for the user's branch that they don't have yet. */
+export async function applySuggestions() {
+  const { data } = await api.post<ApiResponse<{ added: number }>>('/core-subjects/suggestions');
   return data;
 }
 

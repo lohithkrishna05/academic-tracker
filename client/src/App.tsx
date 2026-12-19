@@ -22,6 +22,7 @@ import CoreSubjectsPage from './pages/CoreSubjectsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import TodayAttendancePage from './pages/TodayAttendancePage';
 import TimetablePage from './pages/TimetablePage';
+import FriendsPage from './pages/FriendsPage';
 
 export default function App() {
   return (
@@ -50,6 +51,8 @@ export default function App() {
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/placement" element={<PlacementPage />} />
                 <Route path="/core-subjects" element={<CoreSubjectsPage />} />
+                <Route path="/prep" element={<Navigate to="/core-subjects" replace />} />
+                <Route path="/friends" element={<FriendsPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>

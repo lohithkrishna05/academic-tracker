@@ -5,6 +5,7 @@ export type NotificationType =
   | 'exam'
   | 'attendance'
   | 'placement'
+  | 'friend'
   | 'system';
 
 export interface INotification extends Document {
@@ -25,7 +26,7 @@ const notificationSchema = new Schema<INotification>(
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     type: {
       type: String,
-      enum: ['assignment', 'exam', 'attendance', 'placement', 'system'],
+      enum: ['assignment', 'exam', 'attendance', 'placement', 'friend', 'system'],
       default: 'system',
     },
     title: { type: String, required: true, maxlength: 200 },

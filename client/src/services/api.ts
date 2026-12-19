@@ -22,7 +22,21 @@ api.interceptors.request.use((config) => {
 
 let refreshing: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+/**
+ * Gets a new access token from the refresh cookie. Calls made while one is in flight share
+ * it: the server rotates the refresh token, so a second parallel call would present the old
+ * one, fail, and clear the session (this is what logged people out on reload).
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  refreshing =
+    refreshing ??
+    requestNewAccessToken().finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+async function requestNewAccessToken(): Promise<string | null> {
   try {
     const { data } = await axios.post(
       `${API_BASE_URL}/auth/refresh`,
@@ -47,10 +61,7 @@ api.interceptors.response.use(
     const original = error.config;
     if (error.response?.status === 401 && original && !original._retry) {
       original._retry = true;
-      refreshing = refreshing ?? refreshAccessToken().finally(() => {
-        refreshing = null;
-      });
-      const token = await refreshing;
+      const token = await refreshAccessToken();
       if (token) {
         original.headers.Authorization = `Bearer ${token}`;
         return api(original);

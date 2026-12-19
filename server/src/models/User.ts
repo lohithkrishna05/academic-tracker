@@ -6,6 +6,11 @@ export interface IUser extends Document {
   email: string;
   password: string;
   avatar?: string;
+  year?: number;
+  branch?: string;
+  rollNumber?: string;
+  /** Set once branch prep suggestions have been added, so deleting them all doesn't re-add them. */
+  prepSeeded?: boolean;
   isEmailVerified: boolean;
   emailVerificationToken?: string;
   emailVerificationExpires?: Date;
@@ -32,6 +37,12 @@ const userSchema = new Schema<IUser>(
     },
     password: { type: String, required: true, minlength: 8, select: false },
     avatar: { type: String },
+    // Optional in the schema so accounts created before these fields existed stay valid;
+    // registration requires them.
+    year: { type: Number, min: 1, max: 5 },
+    branch: { type: String, trim: true, maxlength: 40 },
+    rollNumber: { type: String, trim: true, uppercase: true, maxlength: 30 },
+    prepSeeded: { type: Boolean, default: false },
     isEmailVerified: { type: Boolean, default: false },
     emailVerificationToken: { type: String, select: false },
     emailVerificationExpires: { type: Date, select: false },
@@ -43,6 +54,9 @@ const userSchema = new Schema<IUser>(
   },
   { timestamps: true }
 );
+
+// Name and roll number searches for Friends
+userSchema.index({ rollNumber: 1 });
 
 userSchema.pre('save', async function hashPassword() {
   if (!this.isModified('password')) return;

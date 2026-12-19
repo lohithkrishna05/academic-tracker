@@ -10,6 +10,16 @@ import {
 import toast from 'react-hot-toast';
 import type { User } from '../types/auth';
 import * as authApi from '../services/authService';
+import { refreshAccessToken } from '../services/api';
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  year: number;
+  branch: string;
+  rollNumber: string;
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -17,13 +27,39 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   /** Creates the account; the user must verify their email before logging in. */
-  register: (name: string, email: string, password: string) => Promise<{ retryAfter: number }>;
+  register: (payload: RegisterPayload) => Promise<{ retryAfter: number }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: User | null) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/**
+ * One session restore per page load. React runs effects twice in development, and each run
+ * used to start its own restore; sharing the promise keeps reloads from racing.
+ */
+let bootstrapPromise: Promise<User | null> | null = null;
+
+async function restoreSession(): Promise<User | null> {
+  // The access token lives in localStorage but the long-lived session is the refresh cookie,
+  // so a missing or expired token is not a logout: try the cookie before giving up.
+  if (!localStorage.getItem('accessToken') && !(await refreshAccessToken())) {
+    return null;
+  }
+  try {
+    const res = await authApi.getMe();
+    return res.data.user;
+  } catch (err) {
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    if (status === 401 || status === 403) {
+      localStorage.removeItem('accessToken');
+      return null;
+    }
+    // Server unreachable or erroring: keep the token so the next reload can still restore
+    throw err;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -40,17 +76,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        await refreshUser();
-      } catch {
-        localStorage.removeItem('accessToken');
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [refreshUser]);
+    let active = true;
+    bootstrapPromise = bootstrapPromise ?? restoreSession();
+    bootstrapPromise
+      .then((restored) => {
+        if (active) setUser(restored);
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null);
+          toast.error('Could not reach the server. Check your connection and reload.');
+        }
+      })
+      .finally(() => {
+        bootstrapPromise = null;
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async (email: string, password: string, rememberMe = false) => {
     const res = await authApi.login({ email, password, rememberMe });
@@ -59,8 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast.success('Welcome back');
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string) => {
-    const res = await authApi.register({ name, email, password });
+  const register = useCallback(async (payload: RegisterPayload) => {
+    const res = await authApi.register(payload);
     if (res.data.emailSent) {
       toast.success(res.message || 'Account created');
     } else {

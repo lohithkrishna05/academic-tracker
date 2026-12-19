@@ -12,7 +12,8 @@ import { Assignment } from '../models/Assignment';
 import { Attendance } from '../models/Attendance';
 import { Exam } from '../models/Exam';
 import { Application } from '../models/Application';
-import { CoreSubject, DEFAULT_CORE_SUBJECTS } from '../models/CoreSubject';
+import { CoreSubject } from '../models/CoreSubject';
+import { prepSuggestionsFor } from '../constants/academics';
 
 async function seed() {
   await connectDb();
@@ -28,6 +29,10 @@ async function seed() {
     name: 'Demo Student',
     email,
     password,
+    year: 3,
+    branch: 'CSE',
+    rollNumber: 'DEMO001',
+    prepSeeded: true,
     isEmailVerified: true,
   });
   // password already hashed — bypass double hash by using update if pre-save hashes again
@@ -104,7 +109,7 @@ async function seed() {
   });
 
   await CoreSubject.insertMany(
-    DEFAULT_CORE_SUBJECTS.map((s) => ({
+    prepSuggestionsFor('CSE').map((s) => ({
       user: user._id,
       name: s.name,
       isCustom: false,

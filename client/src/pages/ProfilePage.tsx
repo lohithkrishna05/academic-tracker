@@ -5,10 +5,21 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { changePassword, resendVerification, updateProfile } from '../services/authService';
+import { BRANCHES, BRANCH_VALUES, ROLL_PATTERN, YEARS, yearLabel } from '../constants/academics';
 
 const profileSchema = z.object({
   name: z.string().min(2).max(80),
+  year: z.string().refine((v) => v === '' || YEARS.includes(Number(v) as (typeof YEARS)[number]), 'Select your year'),
+  branch: z.string().refine((v) => v === '' || BRANCH_VALUES.includes(v), 'Select your branch'),
+  rollNumber: z
+    .string()
+    .trim()
+    .max(30)
+    .refine((v) => v === '' || ROLL_PATTERN.test(v), 'Only letters, numbers, / and -'),
 });
+
+const fieldClass =
+  'w-full rounded-lg border border-[var(--color-line)] bg-transparent px-3 py-2.5 outline-none ring-teal-600/30 focus:ring-2 dark:border-[var(--color-dark-line)]';
 
 const passwordSchema = z
   .object({
@@ -30,7 +41,12 @@ export default function ProfilePage() {
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
-    values: { name: user?.name || '' },
+    values: {
+      name: user?.name || '',
+      year: user?.year ? String(user.year) : '',
+      branch: user?.branch || '',
+      rollNumber: user?.rollNumber || '',
+    },
   });
 
   const passwordForm = useForm<PasswordValues>({
@@ -39,7 +55,12 @@ export default function ProfilePage() {
 
   const onProfile = async (values: ProfileValues) => {
     try {
-      const res = await updateProfile({ name: values.name });
+      const res = await updateProfile({
+        name: values.name,
+        ...(values.year ? { year: Number(values.year) } : {}),
+        ...(values.branch ? { branch: values.branch } : {}),
+        ...(values.rollNumber ? { rollNumber: values.rollNumber.toUpperCase() } : {}),
+      });
       setUser(res.data.user);
       toast.success('Profile updated');
     } catch (err: unknown) {
@@ -99,6 +120,56 @@ export default function ProfilePage() {
               {...profileForm.register('name')}
             />
           </div>
+          {!user?.branch || !user?.year || !user?.rollNumber ? (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              Add your year, branch and roll number so friends can find you and Branch Prep can suggest subjects.
+            </p>
+          ) : null}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="year">
+                Year
+              </label>
+              <select id="year" className={fieldClass} {...profileForm.register('year')}>
+                <option value="">Select</option>
+                {YEARS.map((y) => (
+                  <option key={y} value={y}>
+                    {yearLabel(y)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="branch">
+                Branch
+              </label>
+              <select id="branch" className={fieldClass} {...profileForm.register('branch')}>
+                <option value="">Select</option>
+                {BRANCHES.map((b) => (
+                  <option key={b.value} value={b.value}>
+                    {b.value}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="rollNumber">
+                Roll number
+              </label>
+              <input
+                id="rollNumber"
+                className={`${fieldClass} uppercase`}
+                {...profileForm.register('rollNumber')}
+              />
+            </div>
+          </div>
+          {Object.values(profileForm.formState.errors).map((e) =>
+            e?.message ? (
+              <p key={e.message} className="text-sm text-red-600">
+                {e.message}
+              </p>
+            ) : null
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
