@@ -11,6 +11,10 @@ import { errorHandler, notFound } from './middleware/errorHandler';
 
 const app = express();
 
+// Render (and most hosts) put a proxy in front of the app. Trusting exactly one hop makes
+// req.ip the visitor's real address, so rate limits apply per visitor instead of to everyone.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
