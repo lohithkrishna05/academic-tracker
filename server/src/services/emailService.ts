@@ -1,8 +1,12 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 
+function isSmtpConfigured() {
+  return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
+}
+
 function createTransport() {
-  if (!env.smtp.host || !env.smtp.user || !env.smtp.pass) {
+  if (!isSmtpConfigured()) {
     return null;
   }
 
@@ -14,6 +18,10 @@ function createTransport() {
       user: env.smtp.user,
       pass: env.smtp.pass,
     },
+    // Fail fast instead of hanging the request when the SMTP port is unreachable
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
   });
 }
 
@@ -43,13 +51,17 @@ export async function sendEmail(options: {
   });
 }
 
-export async function sendVerificationEmail(email: string, token: string) {
-  const url = `${env.clientUrl}/verify-email?token=${token}`;
+export async function sendVerificationOtpEmail(email: string, otp: string, expiresMinutes: number) {
+  // The dev fallback prints the message, which must never put a live code in production logs.
+  if (!env.isDev && !isSmtpConfigured()) {
+    throw new Error('SMTP is not configured: set SMTP_HOST, SMTP_USER and SMTP_PASS');
+  }
+
   await sendEmail({
     to: email,
-    subject: 'Verify your Academic Tracker email',
-    text: `Verify your email: ${url}`,
-    html: `<p>Welcome to Academic Tracker.</p><p><a href="${url}">Verify your email</a></p><p>Or open: ${url}</p>`,
+    subject: 'Your Academic Tracker verification code',
+    text: `Your verification code is ${otp}. It expires in ${expiresMinutes} minutes. If you did not create an account, ignore this email.`,
+    html: `<p>Welcome to Academic Tracker.</p><p>Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${otp}</p><p>It expires in ${expiresMinutes} minutes. If you did not create an account, ignore this email.</p>`,
   });
 }
 

@@ -59,8 +59,7 @@ export default function DashboardPage() {
 
       {!user?.isEmailVerified ? (
         <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
-          Your email is not verified yet. Check your inbox (or server console in dev) for the
-          verification link.
+          Your email is not verified yet. Open your profile to request a verification code.
         </div>
       ) : null}
 

@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { changePassword, resendVerification, updateProfile } from '../services/authService';
@@ -25,6 +26,7 @@ type PasswordValues = z.infer<typeof passwordSchema>;
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
+  const navigate = useNavigate();
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -66,8 +68,9 @@ export default function ProfilePage() {
 
   const onResend = async () => {
     try {
-      await resendVerification();
-      toast.success('Verification email sent');
+      await resendVerification(user!.email);
+      toast.success('Verification code sent');
+      navigate('/verify-email', { state: { email: user!.email } });
     } catch (err: unknown) {
       toast.error(
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||

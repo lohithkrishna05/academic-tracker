@@ -43,6 +43,27 @@ export function createRandomToken(): { raw: string; hashed: string } {
   return { raw, hashed: hashToken(raw) };
 }
 
+export function createOtp(): string {
+  return crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+}
+
+/**
+ * Keyed hash: a 6-digit code has only a million values, so a plain digest could be
+ * reversed instantly from a leaked database. Binding to the user prevents hash reuse.
+ */
+export function hashOtp(userId: string | Types.ObjectId, otp: string): string {
+  return crypto
+    .createHmac('sha256', env.jwtAccessSecret)
+    .update(`email-otp:${String(userId)}:${otp}`)
+    .digest('hex');
+}
+
+export function otpMatches(userId: string | Types.ObjectId, otp: string, hashed: string): boolean {
+  const expected = Buffer.from(hashOtp(userId, otp));
+  const actual = Buffer.from(hashed);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
 export function setRefreshCookie(res: Response, refreshToken: string, rememberMe: boolean) {
   const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
   res.cookie('refreshToken', refreshToken, {

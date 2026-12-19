@@ -52,7 +52,7 @@ Login: `demo@academictracker.app` / `password123`
 
 ## Features (MVP)
 
-- Auth (JWT + refresh, email verify, reset password, profile)
+- Auth (JWT + refresh, email OTP verification, reset password, profile). Without SMTP in development, the OTP is printed in the server console
 - Semesters & courses
 - Assignments & exams
 - **Smart Attendance** (timetable versions, today prompts, insights, calendar)

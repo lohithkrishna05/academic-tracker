@@ -35,12 +35,20 @@ JWT_REFRESH_SECRET=<long-random>
 JWT_ACCESS_EXPIRES=15m
 JWT_REFRESH_EXPIRES=7d
 JWT_REFRESH_EXPIRES_REMEMBER=30d
-SMTP_HOST=
+SMTP_HOST=<smtp host>
 SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
-SMTP_FROM=Academic Tracker <noreply@yourdomain.com>
+SMTP_USER=<smtp username>
+SMTP_PASS=<smtp password or app password>
+SMTP_FROM=Academic Tracker <your-verified-sender@example.com>
 ```
+
+   **SMTP is required in production.** Users must enter an emailed 6-digit code before they can
+   log in, including existing accounts that never verified their email.
+
+   - Render **free** web services block outbound ports 25, 465 and 587, so Gmail SMTP does not
+     work there. Use a paid instance, or a provider that accepts SMTP on another port such as 2525.
+   - Gmail (local or paid Render): `smtp.gmail.com`, port `587`, and a Google **App Password**
+     as `SMTP_PASS`.
 
 6. Note the public API URL (e.g. `https://academic-tracker-api.onrender.com`)
 

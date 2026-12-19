@@ -6,10 +6,9 @@ export async function register(payload: {
   email: string;
   password: string;
 }) {
-  const { data } = await api.post<ApiResponse<{ user: User; accessToken: string }>>(
-    '/auth/register',
-    payload
-  );
+  const { data } = await api.post<
+    ApiResponse<{ user: User; emailSent: boolean; retryAfter: number }>
+  >('/auth/register', payload);
   return data;
 }
 
@@ -58,12 +57,15 @@ export async function resetPassword(payload: { token: string; password: string }
   return data;
 }
 
-export async function verifyEmail(token: string) {
-  const { data } = await api.post<ApiResponse<null>>('/auth/verify-email', { token });
+export async function verifyEmail(payload: { email: string; otp: string }) {
+  const { data } = await api.post<ApiResponse<null>>('/auth/verify-email', payload);
   return data;
 }
 
-export async function resendVerification() {
-  const { data } = await api.post<ApiResponse<null>>('/auth/resend-verification');
+export async function resendVerification(email: string) {
+  const { data } = await api.post<ApiResponse<{ retryAfter: number }>>(
+    '/auth/resend-verification',
+    { email }
+  );
   return data;
 }

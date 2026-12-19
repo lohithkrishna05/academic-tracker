@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -34,9 +35,14 @@ export default function LoginPage() {
       const redirectTo = (location.state as { from?: { pathname?: string } })?.from?.pathname || '/dashboard';
       navigate(redirectTo, { replace: true });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Login failed';
+      const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response
+        ?.data;
+      if (data?.code === 'EMAIL_NOT_VERIFIED') {
+        toast.error(data.message || 'Please verify your email before logging in.');
+        navigate('/verify-email', { state: { email: values.email } });
+        return;
+      }
+      const message = data?.message || 'Login failed';
       setServerError(message);
     }
   };

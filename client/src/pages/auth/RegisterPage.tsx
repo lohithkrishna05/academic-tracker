@@ -34,8 +34,11 @@ export default function RegisterPage() {
   const onSubmit = async (values: FormValues) => {
     setServerError('');
     try {
-      await registerUser(values.name, values.email, values.password);
-      navigate('/dashboard', { replace: true });
+      const { retryAfter } = await registerUser(values.name, values.email, values.password);
+      navigate('/verify-email', {
+        replace: true,
+        state: { email: values.email, resendAt: Date.now() + retryAfter * 1000 },
+      });
     } catch (err: unknown) {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||

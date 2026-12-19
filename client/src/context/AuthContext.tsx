@@ -16,7 +16,8 @@ interface AuthContextValue {
   loading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  /** Creates the account; the user must verify their email before logging in. */
+  register: (name: string, email: string, password: string) => Promise<{ retryAfter: number }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -60,9 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await authApi.register({ name, email, password });
-    localStorage.setItem('accessToken', res.data.accessToken);
-    setUser(res.data.user);
-    toast.success('Account created');
+    if (res.data.emailSent) {
+      toast.success(res.message || 'Account created');
+    } else {
+      toast.error(res.message || 'Could not send the verification email');
+    }
+    return { retryAfter: res.data.retryAfter };
   }, []);
 
   const logout = useCallback(async () => {
